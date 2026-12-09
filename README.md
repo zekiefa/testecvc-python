@@ -54,12 +54,13 @@ Abra <http://127.0.0.1:5000>.
 
 21 testes, cobertura ≥ 80%.
 
-## Limitação conhecida
+## Fluxo de reserva
 
-`POST /v2/holds/{holdId}/confirm` **só confirma no broker** — o serviço não cria o
-`Booking` no próprio domínio (preço, comissão, reembolso, status). Por isso:
+`POST /v2/holds` → `POST /v2/holds/{id}/confirm` (com o mesmo body do hold). O serviço
+precifica pelo broker v1, grava o `Booking` no próprio domínio (tenant, `holdId`, comissão)
+e confirma o hold no broker.
 
-- a visão **Agência → Reservas** lê os holds confirmados do **broker** (`GET /v2/bookings`);
-- `/v2/invoices` fica vazio até a lacuna ser corrigida.
+A visão **Agência → Reservas** lê `GET /v2/bookings` do **serviço** — preço, comissão e
+status são do nosso domínio; o `holdId` do broker não é exposto à agência.
 
-Registrado como tarefa P1 no Beads: "confirmHold do serviço não persiste a reserva no domínio".
+> Requer o PR #58 do `testecvc-quarkus` (réplica no domínio + `X-Api-Key` no broker).

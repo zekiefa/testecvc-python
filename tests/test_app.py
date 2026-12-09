@@ -62,17 +62,18 @@ def test_agencia_busca_shows_problem(client):
 
 
 def test_agencia_reservas_lists_bookings(client):
-    booking = {"holdId": "12345678-aaaa", "roomTypeId": 15, "ratePlanId": 30,
-               "checkIn": "2027-04-10", "checkOut": "2027-04-13", "nights": 3,
-               "allotmentPerNight": 1, "confirmedAt": "2026-12-09T03:17:10Z"}
-    with patch.object(app_module.BrokerClient, "bookings", return_value=[booking]):
+    booking = {"id": "12345678-aaaa", "status": "CONFIRMED", "checkIn": "2027-04-10",
+               "checkOut": "2027-04-13", "totalAmount": 993.0, "currency": "BRL",
+               "commissionAmount": 119.16}
+    with patch.object(app_module.ApiClient, "bookings", return_value=[booking]):
         response = client.get("/agencia/reservas")
-    assert b"12345678" in response.data
+    assert b"CONFIRMED" in response.data
     assert b"2027-04-10" in response.data
+    assert b"119.16" in response.data
 
 
 def test_agencia_reservas_without_key_shows_error(client):
-    with patch.object(app_module.BrokerClient, "bookings",
+    with patch.object(app_module.ApiClient, "bookings",
                       side_effect=ApiError(401, {"title": "Unauthorized", "detail": "key"}, "")):
         response = client.get("/agencia/reservas")
     assert b"Unauthorized" in response.data

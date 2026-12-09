@@ -146,26 +146,23 @@ def agencia_busca():
 
 @app.get("/agencia/reservas")
 def agencia_reservas():
-    """Reservas firmes do broker (hold confirmado). O serviço ainda não persiste
-    a reserva no próprio domínio — ver tarefa de lacuna no Beads."""
+    """Reservas do domínio do serviço (v2), com preço, comissão e status nossos."""
     body = '<p><a href="/agencia">← voltar</a></p>'
-    checkin = request.args.get("checkin", "2027-01-01")
-    checkout = request.args.get("checkout", "2027-12-31")
+    status = request.args.get("status") or None
     try:
-        items = broker().bookings(checkin, checkout)
+        items = api().bookings(status)
     except ApiError as exc:
         return render("Agência — reservas", body + _error_page(exc))
     if not items:
-        return render("Agência — reservas", body + "<p>Nenhuma reserva confirmada no período.</p>")
+        return render("Agência — reservas", body + "<p>Nenhuma reserva.</p>")
     rows = "".join(
-        f"<tr><td>{b['holdId'][:8]}</td><td>{b['roomTypeId']}</td><td>{b['ratePlanId']}</td>"
-        f"<td>{b['checkIn']}</td><td>{b['checkOut']}</td><td>{b['nights']}</td>"
-        f"<td>{b['confirmedAt'][:19]}</td></tr>"
+        f"<tr><td>{b['id'][:8]}</td><td>{b['status']}</td><td>{b['checkIn']}</td>"
+        f"<td>{b['checkOut']}</td><td>{b.get('totalAmount')} {b.get('currency','')}</td>"
+        f"<td>{b.get('commissionAmount')}</td></tr>"
         for b in items
     )
-    body += (f"<p>Período {checkin} → {checkout}</p>"
-             "<table><tr><th>Hold</th><th>Quarto</th><th>Plano</th><th>Check-in</th>"
-             f"<th>Check-out</th><th>Noites</th><th>Confirmado em</th></tr>{rows}</table>")
+    body += ("<table><tr><th>ID</th><th>Status</th><th>Check-in</th><th>Check-out</th>"
+             f"<th>Total</th><th>Comissão</th></tr>{rows}</table>")
     return render("Agência — reservas", body)
 
 
