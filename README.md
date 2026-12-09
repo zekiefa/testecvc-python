@@ -30,12 +30,19 @@ QUARKUS_DATASOURCE_USERNAME=postgres QUARKUS_DATASOURCE_PASSWORD=postgres \
 BROKER_V1_URL=http://localhost:8081 \
 java -jar target/quarkus-app/quarkus-run.jar
 
-# 4. Protótipo (5000)
-python3 -m venv .venv-proto && .venv-proto/bin/pip install -r requirements.txt
+# 4. Protótipo
+python3 -m venv .venv-proto
+.venv-proto/bin/pip install -r requirements.txt
 .venv-proto/bin/python app.py
 ```
 
-Abra <http://127.0.0.1:5000>.
+O app escuta em `0.0.0.0:5000`, então também é acessível pelo IP da máquina (útil quando
+API e broker rodam no WSL e o browser está no Windows).
+
+| Onde está o browser | URL |
+|---|---|
+| mesma máquina / WSL2 com port forward | <http://localhost:5000> |
+| outro host da rede | `http://<ip-da-maquina>:5000` |
 
 ## Configuração
 
