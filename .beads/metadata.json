@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "testecvc_python",
+  "project_id": "803fdb6c-b9b1-47e7-a8b2-4ab55027ea28"
+}

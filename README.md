@@ -1,28 +1,65 @@
-# Simple Python Project
+# Protótipo visual de reservas (Flask)
 
-### Architecture
-- Python 3.10
-- [Flask 1.2.1](https://flask.palletsprojects.com/en/2.1.x/)
-- Pytest
+Duas visões navegáveis sobre o **backend real** — nada mockado:
 
-### Instructions
-- Clone the project
-- Run the project: 
+| Visão | Rota | Contrato | O que faz |
+|---|---|---|---|
+| **Agência** | `/agencia` | serviço v2 (`X-Api-Key`) + broker v1 | cria tenant, busca, hold/confirm, reservas, faturas |
+| **Usuário** | `/usuario` | broker v1 | busca, detalhe do hotel, cotação, reserva |
 
-### About the application
-It's a RESTFull API for booking and searching a hotel.
+## Como rodar
 
-### Access the application
-http://localhost:8080/booking/9626/2019-09-24/2019-09-30/1/0, where:
-- 9626: city code
-- 2019-09-24: checkin
-- 2019-09-30: checkout
-- 1: adults
-- 0: child
+Pré-requisitos: Docker, Java 25, os jars de `testecvc-quarkus` e `testecvc-broker-quarkus` buildados.
 
-http://localhost:8080/hotel/6, where:
-- 6: hotel ID
+```bash
+# 1. Postgres para cada serviço
+docker run -d --name pg-broker -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=broker -p 5433:5432 postgres:16-alpine
+docker run -d --name pg-api    -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=api    -p 5434:5432 postgres:16-alpine
 
-### References
-- 
-.
+# 2. Broker (8081)
+cd ../testecvc-broker-quarkus
+QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5433/broker \
+QUARKUS_DATASOURCE_USERNAME=postgres QUARKUS_DATASOURCE_PASSWORD=postgres \
+java -jar target/quarkus-app/quarkus-run.jar
+
+# 3. Serviço (8080)
+cd ../testecvc-quarkus
+bash generate_jwtkeys.sh   # uma vez: chaves JWT
+QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5434/api \
+QUARKUS_DATASOURCE_USERNAME=postgres QUARKUS_DATASOURCE_PASSWORD=postgres \
+BROKER_V1_URL=http://localhost:8081 \
+java -jar target/quarkus-app/quarkus-run.jar
+
+# 4. Protótipo (5000)
+python3 -m venv .venv-proto && .venv-proto/bin/pip install -r requirements.txt
+.venv-proto/bin/python app.py
+```
+
+Abra <http://127.0.0.1:5000>.
+
+## Configuração
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `API_BASE_URL` | `http://localhost:8080` | serviço de reservas (v2) |
+| `BROKER_BASE_URL` | `http://localhost:8081` | broker (v1 e v2) |
+| `BROKER_API_KEY` | `admin-key-dev` | catálogo + holds confirmados |
+| `BROKER_API_CLIENT_ID` | `461d3ef0-…` (dev-admin) | `apiClientId` exigido no body do hold |
+
+## Testes
+
+```bash
+.venv-proto/bin/python -m pytest tests -q --cov=app --cov=client --cov-fail-under=80
+```
+
+21 testes, cobertura ≥ 80%.
+
+## Limitação conhecida
+
+`POST /v2/holds/{holdId}/confirm` **só confirma no broker** — o serviço não cria o
+`Booking` no próprio domínio (preço, comissão, reembolso, status). Por isso:
+
+- a visão **Agência → Reservas** lê os holds confirmados do **broker** (`GET /v2/bookings`);
+- `/v2/invoices` fica vazio até a lacuna ser corrigida.
+
+Registrado como tarefa P1 no Beads: "confirmHold do serviço não persiste a reserva no domínio".
