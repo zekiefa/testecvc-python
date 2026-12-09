@@ -1,7 +1,7 @@
-
-# Beads / Dolt files (added by bd init)
-.dolt/
-*.db
-.beads-credential-key
-.beads/proxieddb/
-*.gate.lock*
+.venv/
+.venv-proto/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
